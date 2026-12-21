@@ -63,6 +63,25 @@ export class User {
 
 
 
+    // Returns one page of users ranked by XP, plus the total number of ranked users.
+    static async leaderboard(limit = 10, offset = 0) {
+        const rows = (await queryDB(
+            'SELECT user_id, xp, usrlevel, msg_sent, hours_in_vc FROM users ORDER BY xp DESC, user_id ASC LIMIT $1 OFFSET $2',
+            [limit, offset]
+        )).rows;
+        const total = Number((await queryDB('SELECT COUNT(*) AS count FROM users', [])).rows[0].count);
+        return { rows, total };
+    }
+
+    // 1-based position of this user when everyone is sorted by XP (same order as leaderboard()).
+    async getRank() {
+        const res = await queryDB(
+            'SELECT COUNT(*) AS ahead FROM users WHERE xp > $1 OR (xp = $1 AND user_id < $2)',
+            [this.xp, this.userID]
+        );
+        return Number(res.rows[0].ahead) + 1;
+    }
+
     async save() {
         await queryDB(
             `UPDATE users
